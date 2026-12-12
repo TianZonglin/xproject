@@ -6,6 +6,8 @@ node_modules/
 .DS_Store
 *.pyc
 __pycache__/
+data/*.sqlite-shm
+data/*.sqlite-wal
 
 # 编辑器配置
 .vscode/
