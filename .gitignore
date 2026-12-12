@@ -1,0 +1,12 @@
+# 依赖目录
+node_modules/
+
+# 日志与临时文件
+*.log
+.DS_Store
+*.pyc
+__pycache__/
+
+# 编辑器配置
+.vscode/
+.idea/

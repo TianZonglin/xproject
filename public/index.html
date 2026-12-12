@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1320">
+<title>毕设预选平台</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="alternate icon" href="/favicon.ico" sizes="any">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<!-- 登录 / 注册 -->
+<div id="authView" class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="brand-mark">毕</div>
+      <div>
+        <h1>毕设预选平台</h1>
+        <p>选题浏览 · 优先度排序</p>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="login">登录</button>
+      <button class="tab" data-tab="register">注册</button>
+    </div>
+
+    <form id="loginForm" class="form">
+      <label>用户名
+        <input name="username" autocomplete="username" required placeholder="请输入用户名">
+      </label>
+      <label>密码
+        <input name="password" type="password" autocomplete="current-password" required placeholder="请输入密码">
+      </label>
+      <button class="btn primary block" type="submit">登录</button>
+    </form>
+
+    <form id="registerForm" class="form hidden">
+      <label>用户名
+        <input name="username" autocomplete="username" required placeholder="2-20 位字母/数字/中文">
+      </label>
+      <label>显示名称
+        <input name="displayName" placeholder="选填，默认同用户名">
+      </label>
+      <label>密码
+        <input name="password" type="password" autocomplete="new-password" required placeholder="至少 6 位">
+      </label>
+      <div class="avatar-preview-row">
+        <div class="avatar-next">
+          <img id="avatarPreview" class="avatar lg" alt="头像预览">
+          <div>
+            <div class="avatar-next-title">你将获得的头像</div>
+            <div id="avatarHint" class="hint">注册后自动分配，共 10 款，先到先得</div>
+          </div>
+        </div>
+        <div id="avatarPool" class="avatar-pool"></div>
+      </div>
+      <button class="btn primary block" type="submit">注册并登录</button>
+    </form>
+
+    <div id="authMsg" class="msg"></div>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div id="appView" class="app hidden">
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-mark sm">毕</div>
+      <span class="topbar-title">毕设预选平台</span>
+      <nav class="nav">
+        <button class="nav-btn active" data-view="topics">选题库</button>
+        <button class="nav-btn" data-view="mine">优先级调整 <span class="badge mine-badge">0</span></button>
+        <button class="nav-btn" data-view="board">选题看板</button>
+        <button class="nav-btn" data-view="settings">设置</button>
+        <button class="nav-btn" data-view="newtopic">添加新选题</button>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <div class="user-chip">
+        <img id="meAvatar" class="avatar" alt="我的头像">
+        <span id="meName"></span>
+      </div>
+      <button id="logoutBtn" class="btn ghost sm">退出</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- 选题库 -->
+    <section id="viewTopics" class="view">
+      <div class="toolbar">
+        <input id="searchInput" class="search" placeholder="搜索选题名称、标签、用户…">
+        <select id="categoryFilter" class="select">
+          <option value="">全部类别</option>
+        </select>
+        <label class="check"><input type="checkbox" id="onlyMine"> 只看我的志愿</label>
+      </div>
+      <div id="topicCount" class="count-line"></div>
+      <div id="topicGrid" class="topic-grid"></div>
+    </section>
+
+    <!-- 添加新选题（独立分栏） -->
+    <section id="viewNewtopic" class="view hidden">
+      <div id="editHost"></div>
+    </section>
+
+    <!-- 优先级调整 -->
+    <section id="viewMine" class="view hidden">
+      <div class="section-head">
+        <h2>优先级调整 <span class="badge mine-badge">0</span></h2>
+        <p class="hint">拖拽卡片或用上下按钮调整优先度，第 1 位最优先。排序自动保存。</p>
+      </div>
+      <div id="mineList" class="pref-list"></div>
+    </section>
+
+    <!-- 看板：选题总览 -->
+    <section id="viewBoard" class="view hidden">
+      <div class="section-head">
+        <h2>选题总览</h2>
+        <p class="hint">各选题的志愿人数与类别；最右侧「意向人员」列出选择该题的同学头像，悬停可看姓名与志愿优先度。</p>
+      </div>
+      <div id="boardBody"></div>
+    </section>
+
+    <!-- 设置 -->
+    <section id="viewSettings" class="view hidden">
+      <div class="section-head">
+        <h2>设置</h2>
+      </div>
+      <div class="card pad">
+        <h3>自动生成引擎</h3>
+        <p class="hint">新增选题时可自动生成规范化内容（8 项功能 / 3 项难点 / 4 项指标）。系统已内置默认大模型接口（DeepSeek），开箱即用；你也可以在下方填写自己的接口，保存后你的账号将改用你的配置，其他同学不受影响。</p>
+        <div id="llmStatus" class="llm-status"></div>
+        <div class="form">
+          <label class="check"><input type="checkbox" id="llmEnabled"> 启用大模型生成</label>
+          <label>接口地址（OpenAI 兼容）
+            <input id="llmBaseUrl" placeholder="https://api.deepseek.com/v1">
+          </label>
+          <label>模型名称
+            <input id="llmModel" placeholder="deepseek-chat">
+          </label>
+          <label>API Key
+            <input id="llmApiKey" type="password" placeholder="填写你自己的 API Key">
+          </label>
+          <div class="llm-actions">
+            <button id="saveLlmBtn" class="btn primary">保存我的配置</button>
+            <button id="resetLlmBtn" class="btn ghost">恢复默认</button>
+          </div>
+          <div id="llmMsg" class="msg"></div>
+        </div>
+      </div>
+
+      <div id="categoryManageCard" class="card pad hidden" style="margin-top:16px">
+        <h3>类别管理 <span class="hint">（仅管理员）</span></h3>
+        <p class="hint">全局共享的选题类别。可新增、重命名或删除；删除前需先修改使用该类别的选题。</p>
+        <div id="categoryManageList" class="category-manage-list"></div>
+        <div class="inline-add" style="margin-top:10px">
+          <input id="newCategoryName" placeholder="输入新类别名称">
+          <button id="addCategoryBtn" class="btn primary sm">新增类别</button>
+        </div>
+        <div id="categoryMsg" class="msg"></div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div>Last updated: December 12, 2026</div>
+    <div>Copyright©TIANZONGLIN</div>
+  </footer>
+</div>
+
+<!-- 选题详情弹窗 -->
+<div id="detailModal" class="modal hidden">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <div id="detailTitle" class="modal-title"></div>
+      <button class="icon-btn" data-close="detailModal">✕</button>
+    </div>
+    <div id="detailBody" class="modal-body"></div>
+    <div class="modal-foot">
+      <div id="detailActions"></div>
+      <button class="btn ghost" data-close="detailModal">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 新增 / 编辑选题弹窗 -->
+<div id="editModal" class="modal hidden">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <div id="editTitle" class="modal-title">新增选题</div>
+      <button class="icon-btn" data-close="editModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="genBar" class="gen-bar">
+        <input id="genTitle" placeholder="输入选题名称，例如：面向期刊的智能参考文献校对工具">
+        <input id="genHint" placeholder="补充说明（选填），例如：重点做中文期刊格式">
+        <button id="genBtn" class="btn accent">自动生成规范化内容</button>
+      </div>
+      <div id="genMsg" class="msg"></div>
+
+      <div class="form grid2">
+        <label class="span2">选题名称
+          <input id="fTitle" placeholder="必填">
+        </label>
+        <label class="span2">一句话定位
+          <textarea id="fSummary" rows="2" placeholder="这个系统是什么、给谁用、干什么"></textarea>
+        </label>
+        <label class="span2">目标用户
+          <input id="fAudience" placeholder="顿号分隔">
+        </label>
+        <label class="span2">技术路线
+          <input id="fPipeline" placeholder="用 → 分隔各环节">
+        </label>
+      </div>
+
+      <div class="field-group">
+        <div class="field-head">
+          <h4>核心功能 <span class="count-chip" id="featCount">0/8</span></h4>
+          <button class="btn ghost xs" id="addFeature">+ 添加一项</button>
+        </div>
+        <div id="featureList" class="dyn-list"></div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-head">
+          <h4>关键难点 <span class="count-chip" id="diffCount">0/3</span></h4>
+          <button class="btn ghost xs" id="addDifficulty">+ 添加一项</button>
+        </div>
+        <div id="difficultyList" class="dyn-list"></div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-head">
+          <h4>评估指标 <span class="count-chip" id="metricCount">0/4</span></h4>
+          <button class="btn ghost xs" id="addMetric">+ 添加一项</button>
+        </div>
+        <div id="metricList" class="dyn-list"></div>
+      </div>
+
+      <div class="form grid2">
+        <label class="span2">学生应完成
+          <textarea id="fScope" rows="2"></textarea>
+        </label>
+        <label>类别
+          <select id="fCategory"></select>
+        </label>
+        <label id="newCategoryWrap" class="hidden">新增类别
+          <span class="inline-add">
+            <input id="newCategoryInput" placeholder="输入新类别名称">
+            <button type="button" id="addCategoryInline" class="btn ghost xs">添加</button>
+          </span>
+        </label>
+        <label>标签（逗号分隔）
+          <input id="fTags" placeholder="如：Agent, 出版, 数据">
+        </label>
+        <label>核心工作量
+          <input id="fCoreWork" placeholder="8 字以内">
+        </label>
+        <label>主要风险
+          <input id="fRisk" placeholder="8 字以内">
+        </label>
+        <label class="span2">案例补充（选填）
+          <textarea id="fCaseNote" rows="2" placeholder="如具体企业案例的切口与实施步骤"></textarea>
+        </label>
+      </div>
+
+      <div id="editMsg" class="msg"></div>
+    </div>
+    <div class="modal-foot">
+      <div></div>
+      <div class="foot-right">
+        <button class="btn ghost" data-close="editModal">取消</button>
+        <button id="saveTopicBtn" class="btn primary">保存选题</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>
